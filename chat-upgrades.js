@@ -128,6 +128,19 @@
   }
   const originalImageChange = image.onchange;
   image.onchange = event => { originalImageChange(event); persist(); };
+  messageBody.addEventListener("paste", event => {
+    if (!token || !event.clipboardData) return;
+    const clipboard = event.clipboardData;
+    const file = Array.from(clipboard.files || []).find(item => item.type.startsWith("image/")) ||
+      Array.from(clipboard.items || []).find(item => item.kind === "file" && item.type.startsWith("image/"))?.getAsFile();
+    if (!file) return;
+    event.preventDefault();
+    if (file.size > 35 * 1024 * 1024) { status.textContent = "截图超过 35 MB，请缩小后再试"; return; }
+    clearPendingImage();
+    showDraftImage(file);
+    status.textContent = "截图已粘贴，可以继续写文字或直接发送";
+    persist();
+  });
   const originalCancelReply = document.querySelector("#cancelReply").onclick;
   document.querySelector("#cancelReply").onclick = () => { originalCancelReply(); persist(); };
   document.querySelector("#removeImage").onclick = () => clearPendingImage();
