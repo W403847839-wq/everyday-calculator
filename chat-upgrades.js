@@ -10,6 +10,35 @@
   reconnect.type = "button"; reconnect.textContent = "重新连接";
   connection.append(connectionText, reconnect);
   presenceStrip.before(connection);
+  const birthdayCard = document.createElement("section");
+  birthdayCard.className = "birthday-card"; birthdayCard.hidden = true;
+  birthdayCard.innerHTML = '<div class="birthday-card-copy"><div class="birthday-eyebrow">✦ &nbsp; 12 · 10 &nbsp; ✦</div><h2></h2><div class="birthday-clock"><span><b>00</b><small>天</small></span><i>:</i><span><b>00</b><small>小时</small></span><i>:</i><span><b>00</b><small>分钟</small></span></div><p></p></div><button type="button" class="birthday-collapse" aria-label="收起生日卡片">−</button>';
+  presenceStrip.after(birthdayCard);
+  const birthdayStart = Date.parse("2026-12-09T00:00:00+08:00"), birthdayAt = Date.parse("2026-12-10T00:00:00+08:00"), birthdayEnd = Date.parse("2026-12-11T00:00:00+08:00");
+  function updateBirthday(now = Date.now()) {
+    const visible = Boolean(token && currentMember?.id === "shuai" && !room.classList.contains("hidden") && now >= birthdayStart && now < birthdayEnd);
+    if (room.classList.contains("birthday-preview") !== visible) room.classList.toggle("birthday-preview", visible);
+    birthdayCard.hidden = !visible;
+    if (!visible) { birthdayCard.classList.remove("birthday-compact"); birthdayCard.querySelector(".birthday-collapse").textContent = "−"; birthdayCard.querySelector(".birthday-collapse").setAttribute("aria-label", "收起生日卡片"); return; }
+    const celebrating = now >= birthdayAt;
+    birthdayCard.classList.toggle("birthday-celebrating", celebrating);
+    birthdayCard.querySelector("h2").textContent = celebrating ? "老婆，生日快乐！" : "距离老婆的生日";
+    birthdayCard.querySelector("p").textContent = celebrating ? "愿你岁岁欢喜，日日被爱。" : "把温柔留给特别的你。";
+    birthdayCard.querySelector(".birthday-clock").hidden = celebrating;
+    if (!celebrating) {
+      const minutes = Math.ceil((birthdayAt - now) / 60000);
+      [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60].forEach((value, index) => {
+        birthdayCard.querySelectorAll(".birthday-clock b")[index].textContent = String(value).padStart(2, "0");
+      });
+    }
+  }
+  birthdayCard.querySelector(".birthday-collapse").onclick = event => {
+    const compact = birthdayCard.classList.toggle("birthday-compact");
+    event.currentTarget.textContent = compact ? "+" : "−";
+    event.currentTarget.setAttribute("aria-label", compact ? "展开生日卡片" : "收起生日卡片");
+  };
+  new MutationObserver(() => updateBirthday()).observe(room, { attributes: true, attributeFilter: ["class"] });
+  setInterval(updateBirthday, 15000);
   const quick = document.createElement("button");
   quick.type = "button"; quick.className = "lock"; quick.textContent = "计算器";
   document.querySelector(".room-head-actions").prepend(quick);
@@ -150,7 +179,7 @@
   function returnToCalculator() {
     persist(); suppressDraft = true;
     if (photoViewer.open) photoViewer.close();
-    shield.hidden = true; originalLogout();
+    shield.hidden = true; originalLogout(); updateBirthday();
     messageBody.value = ""; owner = null; draftReady = false; outbox = []; remote = []; imageGeneration++;
     for (const url of localUrls.values()) URL.revokeObjectURL(url); localUrls.clear();
     suppressDraft = false; clearTimeout(reconnectTimer);
@@ -215,6 +244,7 @@
     const article = document.createElement("article"); article.className = "msg " + (local || message.author === currentMember?.name ? "mine" : "theirs") + (local ? " local-message" : "");
     article.dataset.messageId = message.id || `${owner}-${message.clientId}`;
     const author = document.createElement("p"); author.className = "author"; author.textContent = message.author || currentMember?.name;
+    if (author.textContent === "小美") author.classList.add("birthday-recipient");
     const bubble = document.createElement("div"); bubble.className = "bubble";
     if (message.replyTo) {
       const quote = document.createElement("button"); quote.type = "button"; quote.className = "reply-quote";
