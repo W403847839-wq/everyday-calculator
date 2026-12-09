@@ -16,7 +16,7 @@
   presenceStrip.after(birthdayCard);
   const birthdayStart = Date.parse("2026-12-09T00:00:00+08:00"), birthdayAt = Date.parse("2026-12-10T00:00:00+08:00"), birthdayEnd = Date.parse("2026-12-11T00:00:00+08:00");
   function updateBirthday(now = Date.now()) {
-    const visible = Boolean(token && currentMember?.id === "shuai" && !room.classList.contains("hidden") && now >= birthdayStart && now < birthdayEnd);
+    const visible = Boolean(token && ["shuai", "mei"].includes(currentMember?.id) && !room.classList.contains("hidden") && now >= birthdayStart && now < birthdayEnd);
     if (room.classList.contains("birthday-preview") !== visible) room.classList.toggle("birthday-preview", visible);
     birthdayCard.hidden = !visible;
     if (!visible) { birthdayCard.classList.remove("birthday-compact"); birthdayCard.querySelector(".birthday-collapse").textContent = "−"; birthdayCard.querySelector(".birthday-collapse").setAttribute("aria-label", "收起生日卡片"); return; }
