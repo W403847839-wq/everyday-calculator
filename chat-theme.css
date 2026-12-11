@@ -50,33 +50,24 @@
 @media(max-width:640px){.room{padding:22px 12px 30px}.room .room-head{gap:8px;flex-wrap:wrap}.room .room-title h1{font-size:19px}.room .room-head-actions{gap:4px}.room .lock,.room .badge-toggle{font-size:11px;padding:6px 9px}.room .msg{max-width:88%}.room .msg-meta{column-gap:3px}.room .composer{padding:12px}.room .tools{gap:4px}.room .tools button{padding:0 9px}.room .messages{padding-left:4px;padding-right:4px}}
 @media(prefers-reduced-motion:reduce){.room .msg{transition:none}}
 
-/* Private birthday preview: only the authenticated Shuai view sets this class. */
-.birthday-card[hidden],.birthday-clock[hidden]{display:none!important}
-.room.birthday-preview{--rose:#b76b70;--rose-dark:#8b4a4e;background:radial-gradient(circle at 12% 65%,#ffffff9c 0 2px,transparent 8px),radial-gradient(circle at 88% 82%,#ffeac5b0 0 2px,transparent 10px),linear-gradient(145deg,#fffbf3,#f8e4df 80%,#fff0d9);color:#584039}
-.birthday-card{position:relative;isolation:isolate;overflow:hidden;min-height:168px;margin:14px 2px 8px;padding:20px 15px;border-radius:20px;border:1px solid #ead5b9;background:linear-gradient(90deg,#fff1e0b0,transparent 70%),#fff1e0 url("./birthday-card-20261209.jpg") right center/cover no-repeat;box-shadow:0 8px 24px #9a635318}
-.birthday-card-copy{position:relative;width:67%;text-align:center;color:#8b3f3f}
-.birthday-eyebrow{font-size:12px;font-weight:600;letter-spacing:.13em;color:#ad7950}
-.birthday-card h2{font-family:"Songti SC","Noto Serif SC",serif;font-size:clamp(20px,4vw,32px);font-weight:700;letter-spacing:.045em;margin:10px 0;line-height:1.24}
-.birthday-card p{font-family:"Songti SC","Noto Serif SC",serif;margin:9px 0 0;font-size:clamp(12px,2.8vw,17px)}
-.birthday-clock{display:flex;align-items:flex-start;justify-content:center;gap:5px;font-variant-numeric:tabular-nums}
-.birthday-clock span{display:grid;justify-items:center}
-.birthday-clock b{font:700 clamp(23px,6vw,40px)/1.1 Georgia,serif;color:#a34b4c}
-.birthday-clock small{font-size:10px;margin-top:5px;color:#925d4f}
-.birthday-clock i{font:700 clamp(20px,5vw,36px)/1 Georgia,serif;color:#b5816a}
-.birthday-collapse{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid #e5cdb6;background:#fff9f3e6;color:#986551;z-index:1;font-size:18px}
-.birthday-card.birthday-celebrating{display:flex;align-items:center}
-.birthday-card.birthday-celebrating h2{font-size:clamp(26px,5vw,42px);line-height:1.3}
-.birthday-card.birthday-compact{min-height:0;padding:9px 34px 9px 10px;background:#fff1e0}
-.birthday-card.birthday-compact .birthday-card-copy{width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.birthday-card.birthday-compact .birthday-eyebrow,.birthday-card.birthday-compact p{display:none}
-.birthday-card.birthday-compact h2{font:600 13px/1.4 inherit;font-family:inherit;font-size:13px;margin:0}
-.birthday-card.birthday-compact .birthday-clock{align-items:center;gap:3px}
-.birthday-card.birthday-compact .birthday-clock b,.birthday-card.birthday-compact .birthday-clock i{font-size:14px}
-.birthday-card.birthday-compact .birthday-clock span{display:flex;align-items:center;gap:2px}.birthday-card.birthday-compact .birthday-clock small{margin:0}
-.room.birthday-preview .mine .bubble,.room.birthday-preview .send{background:#b76b70;border-color:#b76b70}
-.room.birthday-preview .theirs .bubble{background:#fffaf3;border-color:#eddbce}
-.room.birthday-preview .composer{background:#fff9f2;border-color:#e8d3c7}
-.room.birthday-preview .author.birthday-recipient{position:relative;display:flex;align-items:center;gap:7px;margin-top:7px;color:#9f5b57}
-.room.birthday-preview .author.birthday-recipient::before{content:"";width:25px;height:25px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,#a06a65 0 4px,transparent 5px),radial-gradient(ellipse at 50% 93%,#a06a65 0 8px,transparent 9px),#f6d4c9}
-.room.birthday-preview .author.birthday-recipient::after{content:"";position:absolute;left:13px;top:-10px;width:14px;height:18px;transform:rotate(17deg);clip-path:polygon(49% 0,100% 100%,0 100%);background:repeating-linear-gradient(30deg,#d99a55 0 3px,#f8d8c8 3px 6px)}
-@media(min-width:641px){.birthday-card{min-height:205px;padding:26px 25px;background-position:center 52%}}
+/* Authenticated winter room. Animated flakes stay inside the card, not the message list. */
+.winter-card[hidden]{display:none!important}
+.room.winter-theme{--rose:#a47184;--rose-dark:#754d61;background:linear-gradient(150deg,#f0f5fa 0%,#faf7f4 48%,#f3e9ef 100%);color:#38404b}
+.winter-card{position:relative;isolation:isolate;overflow:hidden;min-height:132px;display:flex;align-items:center;margin:12px 2px 8px;padding:16px 15px;border-radius:19px;border:1px solid #d9e3ec;background:linear-gradient(115deg,#f5f9fc,#e2edf5 60%,#f3e1e6);box-shadow:0 5px 18px #6b849714}
+.winter-card-copy{position:relative;z-index:1;width:69%;color:#526c80}
+.winter-eyebrow{font-size:10px;font-weight:600;letter-spacing:.15em;color:#6c8193}
+.winter-card h2{font-family:"Songti SC","Noto Serif SC",serif;font-size:clamp(20px,4vw,28px);font-weight:700;letter-spacing:.045em;margin:8px 0;line-height:1.3;color:#80586d}
+.winter-card p{font-family:"Songti SC","Noto Serif SC",serif;font-size:clamp(12px,2.8vw,15px);margin:0;line-height:1.6;color:#526a7a}
+.winter-illustration{position:absolute;right:0;bottom:0;width:38%;max-width:190px;height:auto;z-index:0;opacity:.9}
+.winter-collapse{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid #d6e0e8;background:#ffffffd9;color:#688196;z-index:2;font-size:18px}
+.winter-snow{position:absolute;inset:-40px 0 0;z-index:1;pointer-events:none;opacity:.65;background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2px),radial-gradient(circle,#fff 0 2px,transparent 2.5px);background-size:47px 51px,103px 91px;background-position:9px 0,23px 12px;animation:winter-fall 13s linear infinite}
+@keyframes winter-fall{to{background-position:9px 102px,23px 194px}}
+.winter-card.winter-compact{min-height:0;padding:10px 34px 10px 13px}
+.winter-card.winter-compact .winter-card-copy{width:100%}
+.winter-card.winter-compact h2{font-family:inherit;font-size:13px;margin:0}
+.winter-card.winter-compact .winter-eyebrow,.winter-card.winter-compact p,.winter-card.winter-compact .winter-illustration,.winter-card.winter-compact .winter-snow{display:none}
+.room.winter-theme .mine .bubble,.room.winter-theme .send{background:#a47184;border-color:#a47184}
+.room.winter-theme .theirs .bubble{background:#f9fcff;border-color:#dce6ef}
+.room.winter-theme .composer,.room.winter-theme .member-presence{background:#fffdfc;border-color:#dce4ec}
+@media(min-width:641px){.winter-card{min-height:156px;padding:22px 24px}}
+@media(prefers-reduced-motion:reduce){.winter-snow{animation:none}}
