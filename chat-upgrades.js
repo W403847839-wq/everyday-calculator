@@ -12,13 +12,77 @@
   presenceStrip.before(connection);
   const winterCard = document.createElement("section");
   winterCard.className = "winter-card"; winterCard.hidden = true;
-  winterCard.innerHTML = '<div class="winter-snow" aria-hidden="true"></div><div class="winter-card-copy"><div class="winter-eyebrow">❄ &nbsp; WINTER TOGETHER</div><h2>与你，共度暖冬</h2><p>冬日漫长，有你便是温暖。</p></div><svg class="winter-illustration" viewBox="0 0 150 110" aria-hidden="true"><path d="M0 94 Q36 72 70 88 T150 82 V110 H0Z" fill="#fbfcfd"/><path d="M19 85L36 42 52 85Z M105 88L123 32 141 88Z" fill="#8ea7a8"/><path d="M23 73L36 42 47 73 36 67Z M110 67L123 32 135 67 123 61Z" fill="#f9faff"/><path d="M43 81V56L76 30 110 56V94H43Z" fill="#d4a39c"/><path d="M36 58L76 25 117 58 110 64 76 37 43 65Z" fill="#f9f9f8"/><rect x="68" y="62" width="16" height="32" rx="7" fill="#a87e7c"/><rect x="49" y="64" width="13" height="13" rx="3" fill="#ffdfa2"/><rect x="90" y="64" width="13" height="13" rx="3" fill="#ffdfa2"/><path d="M75 20C63 12 57 3 64 1 69 -1 74 3 76 7 82 -1 92 0 91 7 90 12 82 17 75 20Z" fill="#bb8491" opacity=".7"/></svg><button type="button" class="winter-collapse" aria-label="收起冬日卡片">−</button>';
+  const drinks = Object.freeze({ coffee: "☕ 热咖啡", milkTea: "🧋 热奶茶", cocoa: "🍫 热可可", tea: "🍵 暖茶" });
+  const giftType = message => { const type = message?.winterDrink || String(message?.mood || "").replace(/^winter-drink:/, ""); return Object.hasOwn(drinks, type) ? type : null; };
+  winterCard.innerHTML = `<div class="winter-snow" aria-hidden="true"></div><div class="winter-card-copy"><div class="winter-eyebrow">❄ &nbsp; WINTER TOGETHER</div><h2>与你，共度暖冬</h2><p class="winter-state">冬日漫长，有你便是温暖。</p><button type="button" class="winter-gift">☕ 送 TA 一杯热饮</button><div class="winter-gift-status" aria-live="polite"></div></div><svg class="winter-illustration" viewBox="0 0 160 120" aria-hidden="true"><circle class="winter-sun" cx="135" cy="18" r="11" fill="#f7dd9d"/><path class="winter-moon" d="M143 7A12 12 0 1 0 149 25 12 12 0 0 1 143 7Z" fill="#f7e6b3"/><g class="winter-stars" fill="#fff4d7"><circle cx="26" cy="12" r="2"/><circle cx="54" cy="19" r="1.4"/><circle cx="111" cy="8" r="1.5"/><circle cx="151" cy="40" r="1.8"/></g><path d="M0 98 Q36 76 70 92 T160 86 V120 H0Z" fill="#fbfcfd"/><path d="M19 89L36 46 52 89Z M115 92L133 36 151 92Z" fill="#8ea7a8"/><path d="M23 77L36 46 47 77 36 71Z M120 71L133 36 145 71 133 65Z" fill="#f9faff"/><path d="M43 85V60L76 34 110 60V98H43Z" fill="#d4a39c"/><rect x="97" y="32" width="8" height="22" rx="2" fill="#a87e7c"/><path d="M36 62L76 29 117 62 110 68 76 41 43 69Z" fill="#f9f9f8"/><rect x="68" y="66" width="16" height="32" rx="7" fill="#a87e7c"/><rect class="winter-window window-shuai" x="49" y="68" width="13" height="13" rx="3"/><rect class="winter-window window-mei" x="90" y="68" width="13" height="13" rx="3"/><g class="winter-smoke" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M101 29Q90 23 103 17T108 7"/></g><path class="winter-heart" d="M75 23C63 15 57 6 64 4 69 2 74 6 76 10 82 2 92 3 91 10 90 15 82 20 75 23Z" fill="#d790a9"/><g class="winter-cups"><rect x="53" y="96" width="16" height="12" rx="4" fill="#b78593"/><rect x="82" y="96" width="16" height="12" rx="4" fill="#7898aa"/><path d="M69 98q8 0 4 6h-4m29-6q8 0 4 6h-4" stroke="#b78593" fill="none" stroke-width="2"/><path class="winter-steam" d="M60 94q-4-4 1-7t0-6M89 94q-4-4 1-7t0-6" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></g></svg><button type="button" class="winter-collapse" aria-label="收起冬日卡片">−</button>`;
   presenceStrip.after(winterCard);
+  const drinkDialog = document.createElement("dialog");
+  drinkDialog.className = "winter-gift-dialog";
+  drinkDialog.innerHTML = `<form method="dialog"><h3>给 TA 的冬日热饮</h3><p>选一杯温暖，送给正在想念的人。</p><div class="winter-drink-options"></div><label for="winter-note">悄悄话（选填）</label><textarea id="winter-note" maxlength="120" placeholder="今天也要暖暖的哦…"></textarea><div class="winter-dialog-actions"><button value="cancel">取消</button><button type="button" class="winter-confirm" disabled>送出热饮</button></div></form>`;
+  room.append(drinkDialog);
+  const updateDialog = document.createElement("dialog");
+  updateDialog.className = "winter-gift-dialog update-notice-dialog";
+  updateDialog.innerHTML = `<h3></h3><p>给你们的小小更新</p><ul></ul><div class="winter-dialog-actions"><button type="button" class="winter-confirm">我知道了</button></div><p class="notice-error" role="status"></p>`;
+  room.append(updateDialog);
+  let activeNotice = null;
+  async function showUpdateNotice() {
+    if (!token || window.AndroidApp || updateDialog.open) return;
+    const sessionToken = token;
+    try {
+      const result = await api("/api/update-notice", undefined, sessionToken);
+      if (token !== sessionToken || !result.notice || room.classList.contains("hidden") || document.hidden || !shield.hidden) return;
+      activeNotice = result.notice; updateDialog.querySelector("h3").textContent = activeNotice.title;
+      updateDialog.querySelector("ul").replaceChildren(...activeNotice.items.map(text => { const li = document.createElement("li"); li.textContent = text; return li; }));
+      updateDialog.querySelector(".notice-error").textContent = ""; updateDialog.showModal();
+    } catch { /* A failed notice check must never block entry to chat. */ }
+  }
+  updateDialog.querySelector(".winter-confirm").onclick = async event => {
+    if (!token || !activeNotice) return;
+    const button = event.currentTarget, sessionToken = token; button.disabled = true;
+    try { await api("/api/update-notice", { version: activeNotice.version }, sessionToken); if (token === sessionToken && updateDialog.open) updateDialog.close(); }
+    catch { updateDialog.querySelector(".notice-error").textContent = "确认失败，请稍后再试。"; }
+    finally { button.disabled = false; }
+  };
+  let selectedDrink = null;
+  for (const [type, label] of Object.entries(drinks)) {
+    const button = document.createElement("button"); button.type = "button"; button.textContent = label; button.dataset.drink = type; button.setAttribute("aria-pressed", "false");
+    button.onclick = () => { selectedDrink = type; drinkDialog.querySelectorAll("[data-drink]").forEach(item => item.setAttribute("aria-pressed", String(item === button))); drinkDialog.querySelector(".winter-confirm").disabled = false; };
+    drinkDialog.querySelector(".winter-drink-options").append(button);
+  }
+  winterCard.querySelector(".winter-gift").onclick = () => {
+    if (!token || !draftReady) return;
+    selectedDrink = null; drinkDialog.querySelector("textarea").value = ""; drinkDialog.querySelector(".winter-confirm").disabled = true;
+    drinkDialog.querySelectorAll("[data-drink]").forEach(item => item.setAttribute("aria-pressed", "false")); drinkDialog.showModal();
+  };
+  drinkDialog.querySelector(".winter-confirm").onclick = async () => {
+    if (!token || !draftReady || !selectedDrink) return;
+    const winterDrink = selectedDrink, drinkNote = drinkDialog.querySelector("textarea").value.trim().slice(0, 120); selectedDrink = null;
+    drinkDialog.close();
+    const body = `送你一杯${drinks[winterDrink]}${drinkNote ? "\n" + drinkNote : "，暖暖手，也暖暖心。"}`;
+    outbox.push({ clientId: uuid(), body, winterDrink, drinkNote, createdAt: new Date().toISOString(), status: navigator.onLine ? "pending" : "queued" });
+    followLatest = true; renderOutbox(); scrollMessagesToBottom(); await persist(); runOutbox();
+  };
+  function updateWinterScene() {
+    if (winterCard.hidden) return;
+    const online = new Set([...presenceStrip.querySelectorAll(".member-presence.online")].map(n => n.dataset.memberId));
+    if (currentMember?.id) online.add(currentMember.id);
+    winterCard.classList.toggle("shuai-lit", online.has("shuai")); winterCard.classList.toggle("mei-lit", online.has("mei"));
+    const both = online.has("shuai") && online.has("mei"); winterCard.classList.toggle("winter-together", both);
+    const hour = (new Date().getUTCHours() + 8) % 24; winterCard.classList.toggle("winter-night", hour >= 18 || hour < 7);
+    const line = both ? "两个人在一起，冬天也很温暖。" : "一盏灯为你亮着，等你归来。";
+    const state = winterCard.querySelector(".winter-state"); if (state.textContent !== line) state.textContent = line;
+    const latest = [...remote].reverse().find(item => giftType(item) && Date.now() - Date.parse(item.createdAt) < 12 * 3600000);
+    winterCard.classList.toggle("winter-gift-ready", Boolean(latest));
+    const giftStatus = winterCard.querySelector(".winter-gift-status");
+    const text = latest ? `${latest.author}送来了${drinks[giftType(latest)]}` : "";
+    if (giftStatus.textContent !== text) giftStatus.textContent = text;
+  }
   function updateWinter() {
     const visible = Boolean(token && ["shuai", "mei"].includes(currentMember?.id) && !room.classList.contains("hidden"));
     if (room.classList.contains("winter-theme") !== visible) room.classList.toggle("winter-theme", visible);
     winterCard.hidden = !visible;
-    if (!visible) { winterCard.classList.remove("winter-compact"); winterCard.querySelector(".winter-collapse").textContent = "−"; winterCard.querySelector(".winter-collapse").setAttribute("aria-label", "收起冬日卡片"); }
+    if (!visible) { if (drinkDialog.open) drinkDialog.close(); winterCard.classList.remove("winter-compact"); winterCard.querySelector(".winter-collapse").textContent = "−"; winterCard.querySelector(".winter-collapse").setAttribute("aria-label", "收起冬日卡片"); }
+    else updateWinterScene();
   }
   winterCard.querySelector(".winter-collapse").onclick = event => {
     const compact = winterCard.classList.toggle("winter-compact");
@@ -26,6 +90,9 @@
     event.currentTarget.setAttribute("aria-label", compact ? "展开冬日卡片" : "收起冬日卡片");
   };
   new MutationObserver(updateWinter).observe(room, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(updateWinterScene).observe(presenceStrip, { childList: true, subtree: true });
+  setInterval(updateWinterScene, 60000);
+  window.addEventListener("pagehide", () => { if (drinkDialog.open) drinkDialog.close(); if (updateDialog.open) updateDialog.close(); });
   const quick = document.createElement("button");
   quick.type = "button"; quick.className = "lock"; quick.textContent = "计算器";
   document.querySelector(".room-head-actions").prepend(quick);
@@ -119,7 +186,7 @@
     await loadMessages(true);
   }
   const originalUnlock = unlock;
-  unlock = async pin => { await originalUnlock(pin); if (token && currentMember && owner !== currentMember.id) await restore(currentMember.id); };
+  unlock = async pin => { await originalUnlock(pin); if (token && currentMember && owner !== currentMember.id) { await restore(currentMember.id); await showUpdateNotice(); } };
   const originalClearImage = clearPendingImage;
   clearPendingImage = () => { originalClearImage(); persist(); };
   beginReply = message => {
@@ -166,7 +233,7 @@
   function returnToCalculator() {
     persist(); suppressDraft = true;
     if (photoViewer.open) photoViewer.close();
-    shield.hidden = true; originalLogout(); updateWinter();
+    shield.hidden = true; if (drinkDialog.open) drinkDialog.close(); if (updateDialog.open) updateDialog.close(); activeNotice = null; originalLogout(); updateWinter();
     messageBody.value = ""; owner = null; draftReady = false; outbox = []; remote = []; imageGeneration++;
     for (const url of localUrls.values()) URL.revokeObjectURL(url); localUrls.clear();
     suppressDraft = false; clearTimeout(reconnectTimer);
@@ -178,12 +245,12 @@
   function markChatAway() {
     if (token) fetch(API + "/api/presence", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ chatActive: false }), keepalive: true }).catch(() => {});
   }
-  shield.querySelector("[data-resume]").onclick = () => { shield.hidden = true; sendHeartbeat(); loadMessages(); };
+  shield.querySelector("[data-resume]").onclick = () => { shield.hidden = true; sendHeartbeat(); loadMessages(); showUpdateNotice(); };
   function cover() {
     // The native app owns its chat lifecycle. Its login handoff hides/reloads
     // this WebView; logging out here would erase the freshly saved native token.
     if (window.AndroidApp) return;
-    if (token) { markChatAway(); persist(); if (photoViewer.open) photoViewer.close(); if (currentMember?.id === "mei") { returnToCalculator(); } else shield.hidden = false; }
+    if (token) { markChatAway(); persist(); if (photoViewer.open) photoViewer.close(); if (drinkDialog.open) drinkDialog.close(); if (updateDialog.open) updateDialog.close(); if (currentMember?.id === "mei") { returnToCalculator(); } else shield.hidden = false; }
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) cover(); else if (token) loadMessages(); });
   window.addEventListener("pagehide", cover);
@@ -232,6 +299,7 @@
     article.dataset.messageId = message.id || `${owner}-${message.clientId}`;
     const author = document.createElement("p"); author.className = "author"; author.textContent = message.author || currentMember?.name;
     const bubble = document.createElement("div"); bubble.className = "bubble";
+    if (giftType(message)) { article.classList.add("winter-gift-message"); const label = document.createElement("div"); label.className = "winter-gift-badge"; label.textContent = "❄ 冬日热饮 · 暖心礼物"; bubble.append(label); }
     if (message.replyTo) {
       const quote = document.createElement("button"); quote.type = "button"; quote.className = "reply-quote";
       quote.setAttribute("aria-label", `查看 ${message.replyTo.author} 的原消息`);
@@ -313,7 +381,7 @@
       outbox = outbox.filter(item => !removed.includes(item));
       for (const item of removed) { const url = localUrls.get(item.clientId); if (url) { if (photoViewer.open) deferredUrls.add(url); else URL.revokeObjectURL(url); } localUrls.delete(item.clientId); }
       const changed = JSON.stringify(next) !== JSON.stringify(remote) || removed.length || firstLoad;
-      remote = next; if (changed) renderRemote(pinned); else if (forceBottom && pinned) scrollMessagesToBottom();
+      remote = next; updateWinterScene(); if (changed) renderRemote(pinned); else if (forceBottom && pinned) scrollMessagesToBottom();
       firstLoad = false; updateUnread(); connectionState("ok", "连接正常"); persist();
       if (pinned) clearReadBadge();
     } catch (error) { if (memberStill(id)) failure(error); }
@@ -385,7 +453,7 @@
         if (!navigator.onLine) { item.status = "queued"; continue; }
         item.status = "sending"; item.error = ""; renderOutbox(); persist();
         try {
-          const payload = { clientId: item.clientId, body: item.body, replyTo: item.replyTo };
+          const payload = { clientId: item.clientId, body: item.body, replyTo: item.replyTo, ...(item.winterDrink ? { winterDrink: item.winterDrink, drinkNote: item.drinkNote } : {}) };
           if (item.file) payload.imageToken = await upload(item, sessionToken, id);
           item.progress = "正在发送…"; renderOutbox();
           const result = await api("/api/messages", payload, sessionToken);

@@ -71,3 +71,34 @@
 .room.winter-theme .composer,.room.winter-theme .member-presence{background:#fffdfc;border-color:#dce4ec}
 @media(min-width:641px){.winter-card{min-height:156px;padding:22px 24px}}
 @media(prefers-reduced-motion:reduce){.winter-snow{animation:none}}
+
+/* Interactive cabin: layout is fixed while only visual states change. */
+.winter-card{min-height:178px}
+.winter-card.winter-night{background:linear-gradient(125deg,#344e6c,#6d7895 65%,#ad859c);border-color:#6a7b98}
+.winter-card.winter-night .winter-eyebrow,.winter-card.winter-night p{color:#f1f4f8}
+.winter-card.winter-night h2{color:#fff0ef}
+.winter-card-copy{width:70%;min-width:0}
+.winter-state{min-height:1.6em}
+.winter-window{fill:#9aaaba;transition:fill .45s}
+.shuai-lit .window-shuai,.mei-lit .window-mei{fill:#ffe3a2;filter:drop-shadow(0 0 3px #ffc46c)}
+.winter-heart,.winter-smoke,.winter-moon,.winter-stars,.winter-cups{opacity:0;transition:opacity .5s}
+.winter-together .winter-heart,.winter-together .winter-smoke,.winter-gift-ready .winter-cups,.winter-night .winter-moon,.winter-night .winter-stars{opacity:1}
+.winter-night .winter-sun{opacity:0}.winter-together .winter-smoke,.winter-steam{animation:winter-breathe 3s ease-in-out infinite}
+@keyframes winter-breathe{0%,100%{transform:translateY(0);opacity:.65}50%{transform:translateY(-2px);opacity:1}}
+.winter-card .winter-gift{margin-top:8px;min-height:32px;padding:5px 11px;background:#fffdfb;color:#83566c;border:1px solid #e0ced8;border-radius:12px;font-size:12px;font-weight:600;position:relative;z-index:3}
+.winter-card .winter-gift:hover{background:#f5e9f0}
+.winter-gift-status{min-height:16px;margin-top:4px;font-size:10px;color:#765f70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:97%}
+.winter-night .winter-gift-status{color:#faf0ef}
+.winter-card.winter-compact{min-height:0}.winter-compact .winter-gift,.winter-compact .winter-gift-status{display:none}
+.winter-gift-dialog{width:min(calc(100% - 32px),410px);max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:1px solid #e2d9e3;border-radius:20px;background:#fffaf8;color:#574451;box-shadow:0 14px 60px #34445f40}
+.winter-gift-dialog::backdrop{background:#38445b85}
+.winter-gift-dialog h3{font-size:20px;margin:0 0 8px;color:#80586d}.winter-gift-dialog p{font-size:13px;color:#746b78;margin:0 0 16px}
+.winter-drink-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.winter-drink-options button{padding:12px 7px;min-height:44px;border:1px solid #dfdce4;border-radius:12px;background:#f6f8fb;color:#66536a;font-size:14px}.winter-drink-options button[aria-pressed=true]{background:#eee0e7;border-color:#a47184;color:#794f61}
+.winter-gift-dialog label{display:block;font-size:12px;color:#746b78;margin-bottom:6px}.winter-gift-dialog textarea{width:100%;min-height:76px;padding:9px;resize:vertical;color:#4d4052;background:#fff;border:1px solid #ddd5df;border-radius:10px;font:inherit;font-size:16px;box-sizing:border-box}
+.winter-dialog-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.winter-dialog-actions button{padding:10px 16px;border:1px solid #e3d9e1;border-radius:10px;background:#fff;color:#79576b}.winter-dialog-actions .winter-confirm{background:#a47184;color:#fff;border-color:#a47184}.winter-dialog-actions button:disabled{opacity:.5}
+.winter-gift-badge{padding:10px 13px 0;font-size:10px;letter-spacing:.04em;opacity:.83}.winter-gift-message .bubble{border:1px solid #e4cedc!important}.room .mine.winter-gift-message .bubble{background:linear-gradient(140deg,#a47184,#96718e);border-color:#a47184!important}
+.update-notice-dialog ul{padding-left:20px;margin:12px 0;color:#574451;font-size:14px;line-height:1.75}.update-notice-dialog li{margin:8px 0}.update-notice-dialog .notice-error{color:#a24c5a;margin-top:8px}
+@media(max-width:640px){.keyboard-open .winter-card{display:none!important}}
+@media(min-width:641px){.winter-card:not(.winter-compact){min-height:198px}}
+@media(prefers-reduced-motion:reduce){.winter-smoke,.winter-steam{animation:none}.winter-window,.winter-heart,.winter-smoke,.winter-cups{transition:none}}

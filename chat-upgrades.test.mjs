@@ -20,20 +20,22 @@ window.HTMLElement.prototype.scrollIntoView = () => {};
 window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
 const server = [], sends = [], chunks = [], sessions = new Map();
+const noticesSeen = new Set();
 const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 window.fetch = async (url, options = {}) => {
   if (!online) throw new TypeError('offline');
   const path = String(url).replace(/^https:\/\/[^/]+/, ''), data = options.body ? JSON.parse(options.body) : null;
   if (path.startsWith('blob:')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/jpeg' } });
   if (path === '/api/unlock') return response({ token: 'test-session-' + data.pin, member: data.pin === '1982' ? { id: 'mei', name: '小美' } : { id: 'shuai', name: '小帅' } });
-  if (path === '/api/presence') return response({ members: [] });
+  if (path === '/api/presence') return response({ members: [{id:'shuai',name:'小帅',online:true},{id:'mei',name:'小美',online:true}] });
+  if (path === '/api/update-notice') { const who = options.headers.Authorization; if (data) { noticesSeen.add(who); return response({ok:true}); } return response({notice: noticesSeen.has(who) ? null : {version:'20261211-2',title:'暖冬更新',items:['互送热饮']}}); }
   if (path === '/api/activity') return response({ logins: [] });
   if (path === '/api/messages' && !data) { readRequests++; return response({ messages: server.slice(), unreadCount: 0 }); }
   if (path === '/api/messages') {
     sends.push(data);
     if (failNextMessage) { failNextMessage = false; return response({ error: 'message_save_failed' }, 503); }
     const id = 'shuai-' + data.clientId;
-    if (!server.some(item => item.id === id)) server.push({ id, author: '小帅', body: data.body, createdAt: new Date().toISOString(), replyTo: data.replyTo, imageKey: data.imageToken ? 'cloud://photo' : null });
+    if (!server.some(item => item.id === id)) server.push({ id, author: '小帅', body: data.body, mood: data.winterDrink ? 'winter-drink:' + data.winterDrink : null, createdAt: new Date().toISOString(), replyTo: data.replyTo, imageKey: data.imageToken ? 'cloud://photo' : null });
     return response({ id, ok: true }, 201);
   }
   if (path === '/api/images/start') { const ticket = 'ticket-' + sessions.size; sessions.set(ticket, data); return response({ ticket, chunkChars: 24000 }); }
@@ -59,6 +61,10 @@ try {
   await evaluate('unlock("0605")');
   assert.equal(window.document.querySelector('.winter-card').hidden, false, '小帅 sees winter');
   assert.equal(window.document.querySelector('.winter-card h2').textContent, '与你，共度暖冬');
+  assert(window.document.querySelector('.update-notice-dialog').open, 'new version notice opens once');
+  window.document.querySelector('.update-notice-dialog .winter-confirm').click();
+  await waitFor(() => !window.document.querySelector('.update-notice-dialog').open, 'notice acknowledged');
+  await waitFor(() => window.document.querySelector('.winter-card').classList.contains('winter-together'), 'both windows lit');
   window.document.querySelector('.winter-collapse').click();
   assert(window.document.querySelector('.winter-card').classList.contains('winter-compact'));
   window.document.querySelector('.winter-collapse').click();
@@ -72,6 +78,7 @@ try {
   window.document.querySelector('.room-head-actions .lock').click();
   assert(window.document.querySelector('#room').classList.contains('hidden'));
   await evaluate('unlock("0605")');
+  assert(!window.document.querySelector('.update-notice-dialog').open, 'acknowledged notice does not show again');
   assert.equal(input.value, '保留的文字草稿');
   failNextMessage = true;
   await evaluate('submitMessage()');
@@ -163,6 +170,9 @@ try {
   assert.equal(window.document.querySelector('.winter-card').hidden, false, '小美 also sees winter');
   assert(window.document.querySelector('#room').classList.contains('winter-theme'));
   assert.equal(window.document.querySelector('.winter-card h2').textContent, '与你，共度暖冬');
+  assert(window.document.querySelector('.update-notice-dialog').open, 'other account sees notice');
+  window.document.querySelector('.update-notice-dialog .winter-confirm').click();
+  await waitFor(() => !window.document.querySelector('.update-notice-dialog').open, 'Mei notice acknowledged');
   assert.equal(input.value, '', 'draft must not leak to other identity');
   window.AndroidApp = {};
   window.dispatchEvent(new window.Event('pagehide'));
@@ -181,5 +191,14 @@ try {
   assert(!window.document.querySelector('#imagePreview').classList.contains('hidden'));
   assert.equal(input.value, '仅小帅的草稿');
   assert.equal(sends.length, sentBeforePaste, 'pasting must not send automatically');
+  window.document.querySelector('.winter-gift').click();
+  assert(window.document.querySelector('.winter-gift-dialog').open);
+  window.document.querySelector('[data-drink="cocoa"]').click();
+  window.document.querySelector('#winter-note').value = '送给你';
+  window.document.querySelector('.winter-gift-dialog:not(.update-notice-dialog) .winter-confirm').click();
+  await waitFor(() => sends.some(item => item.winterDrink === 'cocoa'), 'gift sent');
+  await waitFor(() => window.document.querySelector('.winter-card').classList.contains('winter-gift-ready'), 'gift scene shows two cups');
+  assert(window.document.querySelector('.winter-gift-message .winter-gift-badge'));
+  assert.equal(input.value, '仅小帅的草稿', 'sending gift does not disturb existing draft');
   console.log('通过：草稿与发送回归、历史位置及未读保留、登录后系统角标清零、通知同步清理、后台遮挡。');
 } finally { await window.happyDOM.close(); }

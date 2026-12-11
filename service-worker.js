@@ -1,9 +1,9 @@
 const APP_URL = "/everyday-calculator/?v=cloudbase";
 const APP_ICON = "/everyday-calculator/app-icon-192.png";
 
-const SHELL_CACHE = "calculator-shell-20261211-1";
+const SHELL_CACHE = "calculator-shell-20261211-2";
 const SHELL_ROOT = "/everyday-calculator/";
-const SHELL_FILES = [APP_URL, SHELL_ROOT + "chat-upgrades.js?v=20261211-1", SHELL_ROOT + "chat-theme.css?v=20261211-1"];
+const SHELL_FILES = [APP_URL, SHELL_ROOT + "chat-upgrades.js?v=20261211-2", SHELL_ROOT + "chat-theme.css?v=20261211-2"];
 self.addEventListener("install", event => event.waitUntil((async () => {
   try { const cache = await caches.open(SHELL_CACHE); await cache.addAll(SHELL_FILES); } catch {}
   await self.skipWaiting();
