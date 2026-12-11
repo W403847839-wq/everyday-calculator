@@ -61,9 +61,10 @@ try {
   await evaluate('unlock("0605")');
   assert.equal(window.document.querySelector('.winter-card').hidden, false, '小帅 sees winter');
   assert.equal(window.document.querySelector('.winter-card h2').textContent, '与你，共度暖冬');
-  assert(window.document.querySelector('.update-notice-dialog').open, 'new version notice opens once');
-  window.document.querySelector('.update-notice-dialog .winter-confirm').click();
-  await waitFor(() => !window.document.querySelector('.update-notice-dialog').open, 'notice acknowledged');
+  assert(!window.document.querySelector('.update-notice-card').hidden, 'new version notice is visible in the chat page');
+  assert.equal(window.document.querySelector('.update-notice-card').parentElement.id, 'room');
+  window.document.querySelector('.update-notice-card .winter-confirm').click();
+  await waitFor(() => window.document.querySelector('.update-notice-card').hidden, 'notice acknowledged');
   await waitFor(() => window.document.querySelector('.winter-card').classList.contains('winter-together'), 'both windows lit');
   window.document.querySelector('.winter-collapse').click();
   assert(window.document.querySelector('.winter-card').classList.contains('winter-compact'));
@@ -78,7 +79,7 @@ try {
   window.document.querySelector('.room-head-actions .lock').click();
   assert(window.document.querySelector('#room').classList.contains('hidden'));
   await evaluate('unlock("0605")');
-  assert(!window.document.querySelector('.update-notice-dialog').open, 'acknowledged notice does not show again');
+  assert(window.document.querySelector('.update-notice-card').hidden, 'acknowledged notice does not show again');
   assert.equal(input.value, '保留的文字草稿');
   failNextMessage = true;
   await evaluate('submitMessage()');
@@ -170,9 +171,9 @@ try {
   assert.equal(window.document.querySelector('.winter-card').hidden, false, '小美 also sees winter');
   assert(window.document.querySelector('#room').classList.contains('winter-theme'));
   assert.equal(window.document.querySelector('.winter-card h2').textContent, '与你，共度暖冬');
-  assert(window.document.querySelector('.update-notice-dialog').open, 'other account sees notice');
-  window.document.querySelector('.update-notice-dialog .winter-confirm').click();
-  await waitFor(() => !window.document.querySelector('.update-notice-dialog').open, 'Mei notice acknowledged');
+  assert(!window.document.querySelector('.update-notice-card').hidden, 'other account sees notice');
+  window.document.querySelector('.update-notice-card .winter-confirm').click();
+  await waitFor(() => window.document.querySelector('.update-notice-card').hidden, 'Mei notice acknowledged');
   assert.equal(input.value, '', 'draft must not leak to other identity');
   window.AndroidApp = {};
   window.dispatchEvent(new window.Event('pagehide'));
@@ -195,7 +196,7 @@ try {
   assert(window.document.querySelector('.winter-gift-dialog').open);
   window.document.querySelector('[data-drink="cocoa"]').click();
   window.document.querySelector('#winter-note').value = '送给你';
-  window.document.querySelector('.winter-gift-dialog:not(.update-notice-dialog) .winter-confirm').click();
+  window.document.querySelector('.winter-gift-dialog .winter-confirm').click();
   await waitFor(() => sends.some(item => item.winterDrink === 'cocoa'), 'gift sent');
   await waitFor(() => window.document.querySelector('.winter-card').classList.contains('winter-gift-ready'), 'gift scene shows two cups');
   assert(window.document.querySelector('.winter-gift-message .winter-gift-badge'));

@@ -20,27 +20,37 @@
   drinkDialog.className = "winter-gift-dialog";
   drinkDialog.innerHTML = `<form method="dialog"><h3>给 TA 的冬日热饮</h3><p>选一杯温暖，送给正在想念的人。</p><div class="winter-drink-options"></div><label for="winter-note">悄悄话（选填）</label><textarea id="winter-note" maxlength="120" placeholder="今天也要暖暖的哦…"></textarea><div class="winter-dialog-actions"><button value="cancel">取消</button><button type="button" class="winter-confirm" disabled>送出热饮</button></div></form>`;
   room.append(drinkDialog);
-  const updateDialog = document.createElement("dialog");
-  updateDialog.className = "winter-gift-dialog update-notice-dialog";
-  updateDialog.innerHTML = `<h3></h3><p>给你们的小小更新</p><ul></ul><div class="winter-dialog-actions"><button type="button" class="winter-confirm">我知道了</button></div><p class="notice-error" role="status"></p>`;
-  room.append(updateDialog);
-  let activeNotice = null;
+  const updateCard = document.createElement("section");
+  updateCard.className = "update-notice-card"; updateCard.hidden = true;
+  updateCard.setAttribute("aria-label", "更新公告");
+  updateCard.innerHTML = `<div class="notice-tag">✦ 本次更新公告</div><h3></h3><ul></ul><div class="notice-actions"><span class="notice-error" role="status"></span><button type="button" class="winter-confirm">我知道了</button></div>`;
+  winterCard.before(updateCard);
+  let activeNotice = null, noticeCheckedToken = null, noticeLoadingToken = null;
+  function renderUpdateNotice(notice) {
+    if (!token || window.AndroidApp || room.classList.contains("hidden")) return;
+    noticeCheckedToken = token; activeNotice = notice || null;
+    updateCard.hidden = !activeNotice;
+    if (!activeNotice) return;
+    updateCard.querySelector("h3").textContent = activeNotice.title;
+    updateCard.querySelector("ul").replaceChildren(...activeNotice.items.map(text => { const li = document.createElement("li"); li.textContent = text; return li; }));
+    updateCard.querySelector(".notice-error").textContent = "";
+  }
+  room.addEventListener("chat-unlocked", event => { if (event.detail.notice !== undefined) renderUpdateNotice(event.detail.notice); else showUpdateNotice(); });
   async function showUpdateNotice() {
-    if (!token || window.AndroidApp || updateDialog.open) return;
+    if (!token || window.AndroidApp || noticeCheckedToken === token || noticeLoadingToken === token) return;
     const sessionToken = token;
+    noticeLoadingToken = sessionToken;
     try {
       const result = await api("/api/update-notice", undefined, sessionToken);
-      if (token !== sessionToken || !result.notice || room.classList.contains("hidden") || document.hidden || !shield.hidden) return;
-      activeNotice = result.notice; updateDialog.querySelector("h3").textContent = activeNotice.title;
-      updateDialog.querySelector("ul").replaceChildren(...activeNotice.items.map(text => { const li = document.createElement("li"); li.textContent = text; return li; }));
-      updateDialog.querySelector(".notice-error").textContent = ""; updateDialog.showModal();
+      if (token === sessionToken && Object.hasOwn(result, "notice")) renderUpdateNotice(result.notice);
     } catch { /* A failed notice check must never block entry to chat. */ }
+    finally { if (noticeLoadingToken === sessionToken) noticeLoadingToken = null; }
   }
-  updateDialog.querySelector(".winter-confirm").onclick = async event => {
+  updateCard.querySelector(".winter-confirm").onclick = async event => {
     if (!token || !activeNotice) return;
     const button = event.currentTarget, sessionToken = token; button.disabled = true;
-    try { await api("/api/update-notice", { version: activeNotice.version }, sessionToken); if (token === sessionToken && updateDialog.open) updateDialog.close(); }
-    catch { updateDialog.querySelector(".notice-error").textContent = "确认失败，请稍后再试。"; }
+    try { await api("/api/update-notice", { version: activeNotice.version }, sessionToken); if (token === sessionToken) { updateCard.hidden = true; activeNotice = null; } }
+    catch { updateCard.querySelector(".notice-error").textContent = "确认失败，请稍后再试。"; }
     finally { button.disabled = false; }
   };
   let selectedDrink = null;
@@ -92,7 +102,7 @@
   new MutationObserver(updateWinter).observe(room, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(updateWinterScene).observe(presenceStrip, { childList: true, subtree: true });
   setInterval(updateWinterScene, 60000);
-  window.addEventListener("pagehide", () => { if (drinkDialog.open) drinkDialog.close(); if (updateDialog.open) updateDialog.close(); });
+  window.addEventListener("pagehide", () => { if (drinkDialog.open) drinkDialog.close(); });
   const quick = document.createElement("button");
   quick.type = "button"; quick.className = "lock"; quick.textContent = "计算器";
   document.querySelector(".room-head-actions").prepend(quick);
@@ -233,7 +243,7 @@
   function returnToCalculator() {
     persist(); suppressDraft = true;
     if (photoViewer.open) photoViewer.close();
-    shield.hidden = true; if (drinkDialog.open) drinkDialog.close(); if (updateDialog.open) updateDialog.close(); activeNotice = null; originalLogout(); updateWinter();
+    shield.hidden = true; if (drinkDialog.open) drinkDialog.close(); updateCard.hidden = true; activeNotice = null; noticeCheckedToken = null; noticeLoadingToken = null; originalLogout(); updateWinter();
     messageBody.value = ""; owner = null; draftReady = false; outbox = []; remote = []; imageGeneration++;
     for (const url of localUrls.values()) URL.revokeObjectURL(url); localUrls.clear();
     suppressDraft = false; clearTimeout(reconnectTimer);
@@ -250,7 +260,7 @@
     // The native app owns its chat lifecycle. Its login handoff hides/reloads
     // this WebView; logging out here would erase the freshly saved native token.
     if (window.AndroidApp) return;
-    if (token) { markChatAway(); persist(); if (photoViewer.open) photoViewer.close(); if (drinkDialog.open) drinkDialog.close(); if (updateDialog.open) updateDialog.close(); if (currentMember?.id === "mei") { returnToCalculator(); } else shield.hidden = false; }
+    if (token) { markChatAway(); persist(); if (photoViewer.open) photoViewer.close(); if (drinkDialog.open) drinkDialog.close(); if (currentMember?.id === "mei") { returnToCalculator(); } else shield.hidden = false; }
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) cover(); else if (token) loadMessages(); });
   window.addEventListener("pagehide", cover);
@@ -382,7 +392,7 @@
       for (const item of removed) { const url = localUrls.get(item.clientId); if (url) { if (photoViewer.open) deferredUrls.add(url); else URL.revokeObjectURL(url); } localUrls.delete(item.clientId); }
       const changed = JSON.stringify(next) !== JSON.stringify(remote) || removed.length || firstLoad;
       remote = next; updateWinterScene(); if (changed) renderRemote(pinned); else if (forceBottom && pinned) scrollMessagesToBottom();
-      firstLoad = false; updateUnread(); connectionState("ok", "连接正常"); persist();
+      firstLoad = false; updateUnread(); connectionState("ok", "连接正常"); persist(); showUpdateNotice();
       if (pinned) clearReadBadge();
     } catch (error) { if (memberStill(id)) failure(error); }
     finally { pollRunning = false; }
