@@ -103,3 +103,96 @@
 @media(max-width:640px){.update-notice-card:not([hidden])~.winter-card{display:none!important}.keyboard-open .update-notice-card{display:none!important}}
 @media(min-width:641px){.winter-card:not(.winter-compact){min-height:198px}}
 @media(prefers-reduced-motion:reduce){.winter-smoke,.winter-steam{animation:none}.winter-window,.winter-heart,.winter-smoke,.winter-cups{transition:none}}
+
+/* Warm paper, dusk and moonlight. Keep all decorative motion out of the scroll pane. */
+.room.winter-theme:not(.hidden){display:flex;flex-direction:column;height:100dvh;min-height:0;max-width:860px;padding: max(env(safe-area-inset-top),14px) clamp(12px,3vw,32px) max(env(safe-area-inset-bottom),14px);background:linear-gradient(165deg,#fffaf1,#f9f1eb 68%,#f2e5e4);color:#533d3a;--rose:#985566}
+.room.winter-theme[data-light=sunset]{background:linear-gradient(155deg,#ffebd9,#fff6ee 52%,#f5e1dd)}
+.room.winter-theme[data-light=night]{background:linear-gradient(165deg,#e6e2ec,#f8f0ef 60%,#eee2e7)}
+.room .room-head{padding:0 0 10px;border-bottom:0}
+.room .room-mark{display:none}
+.room .room-title h1{font-family:"Songti SC",serif;font-size:22px}
+.room .room-head-actions{display:flex;gap:4px}
+.room .room-head-actions button{background:transparent;min-height:32px;padding:5px 7px;border:none;color:#785960}
+.room .room-head-actions #lock{border:1px solid #88635a29;background:#fff9}
+.room .connection-bar:not(.warn):not(.error),.room .divider,.room .identity,.room .draft-hint,.room .status:empty,.room .notification-status:empty{display:none}
+.room .presence-strip{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0;flex:none}
+.room.winter-theme .member-presence{min-width:0;border:0;background:transparent;padding:0}
+.pair-member{display:flex;width:100%;align-items:center;text-align:left;border:0;background:transparent;padding:3px 1px;color:#533e42;gap:10px;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+.pair-member div{min-width:0}
+.pair-member strong,.pair-member div span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pair-member strong{font-size:13px;letter-spacing:.02em}
+.pair-member div span{color:#806967;font-size:10px;margin-top:3px}
+.portrait{display:inline-grid;vertical-align:middle;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;position:relative;background:linear-gradient(140deg,#e4c9b2,#f9e5ce);color:#795341;font:600 17px "Songti SC",serif;border:2px solid #fff;box-shadow:0 2px 6px #66403714}
+[data-member-id=mei] .portrait,.pair-dialog .portrait{background:linear-gradient(145deg,#edd0ce,#f9e4e6);color:#954f62}
+.portrait img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.online .portrait:after{content:"";position:absolute;right:-1px;bottom:0;width:9px;height:9px;border-radius:50%;background:#5a957a;border:2px solid #fff}
+.room .winter-card:not(.winter-compact){flex:none;margin:12px 0 4px;min-height:0;padding:13px 18px;border:0;background:linear-gradient(117deg,#efe2cc,#f6e6d7 46%,#d1dcda);box-shadow:inset 0 0 0 1px #7955430a}
+[data-light=sunset] .winter-card:not(.winter-compact){background:linear-gradient(115deg,#ffe4c5,#f3c6ae,#d9aab0)}
+[data-light=night] .winter-card:not(.winter-compact){background:linear-gradient(120deg,#3c405b,#675676 60%,#ae7986)}
+.room .winter-card:not(.winter-night) :is(.winter-eyebrow,.winter-state){color:#745852}
+.room .winter-card h2{margin:4px 0;font-size:21px}
+.room .winter-card .winter-gift{margin-top:6px;border:0;background:#fffcf3ed;padding:5px 12px;min-height:30px}
+.room .winter-gift-status:empty{display:none}
+.room .winter-illustration{max-height:100%;width:38%;max-width:220px}
+.room .winter-compact h2{font-size:14px}
+.room .winter-compact{flex:none}
+.winter-together .winter-window{animation:ember 3.2s ease-in-out infinite alternate}
+@keyframes ember{to{fill:#ffc46f;filter:drop-shadow(0 0 5px #ffbc56)}}
+.room .room-tabs{flex:none;padding:6px 0 5px;border-bottom:1px solid #764f491a}
+.room .room-tab{border-radius:0;min-height:34px;padding:7px 10px}
+.room .room-tab.active{color:#934e5d;background:none;box-shadow:inset 0 -2px #ad6772}
+.room #messagePanel:not(.hidden),.room .board{display:flex;flex-direction:column;flex:1;min-height:0}
+.room .board{padding:12px 0 0}
+.room .messages,body.keyboard-open .room .messages{flex:1;min-height:0;max-height:none;padding-bottom:6px}
+.room .empty{min-height:100%}
+.room .activity-panel{min-height:0;overflow:auto}
+.room .msg{margin-bottom:13px}
+.room.winter-theme .theirs .bubble{background:#fffdfa;border-color:#8d5e471a;border-radius:6px 19px 19px 19px;box-shadow:0 3px 12px #643d2a08}
+.room.winter-theme .mine .bubble,.room.winter-theme .send{background:linear-gradient(130deg,#a35e6a,#934e61);border:0;box-shadow:0 4px 12px #77303e15}
+.room .bubble p{line-height:1.68;padding:11px 15px}
+.room .msg.touch .bubble,.room .msg.love-letter .bubble{background:linear-gradient(125deg,#fff7e7,#f8e6dc);color:#864452;border:1px solid #e7c7ae}
+.room .msg.love-letter .bubble p{font-family:"Songti SC",serif;line-height:1.95}
+.room .composer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:8px;border:1px solid #926b5521;border-radius:24px;background:#fffefa;box-shadow:0 8px 28px #713f3612;flex:none}
+.room .composer>*{grid-column:1/-1}
+.room .composer .actions{display:contents}
+.room .composer .tools{grid-column:1;grid-row:4;gap:3px}
+.room .composer #messageBody{grid-column:2;grid-row:4;padding:7px 3px;min-height:40px;max-height:112px}
+.room .composer .send{grid-column:3;grid-row:4;padding:0 13px;border-radius:17px}
+.room .composer .status{grid-row:5}
+.room .tools [data-emoji]{display:none}
+.room .tools button{background:#f7efea;color:#885560;border-radius:50%;width:38px;height:38px;font-size:21px;padding:0}
+.room .tools #imageButton{font-size:12px;width:42px;border-radius:15px}
+.room .pair-dialog{margin:auto;padding:20px;background:#fffaf3;border:0;color:#624441;max-height:min(85dvh,640px)}
+.pair-dialog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pair-dialog h3{margin:0;font-family:"Songti SC",serif}
+.pair-dialog button{border:0;border-radius:13px;color:#80505a;background:#f4e8e4;min-height:40px;padding:8px 11px;font-size:14px;margin:3px}
+.pair-dialog header button{font-size:20px;border-radius:50%;width:40px}
+.mood-options,.pair-options{display:grid;grid-template-columns:1fr 1fr;margin:12px 0}
+.pair-dialog button[aria-pressed=true],.pair-dialog .pair-primary{background:#945060;color:#fff}
+.pair-dialog .pair-primary{width:100%;margin:10px 0}
+.pair-dialog small{color:#806360}
+.pair-dialog label{margin:12px 0}
+.pair-dialog input[type=datetime-local]{display:block;width:100%;min-width:0;margin-top:6px;font:inherit;font-size:16px;padding:10px;background:white;border:1px solid #dec9c2;border-radius:12px;color:#623e42}
+.letter-list section{padding:12px 0;border-top:1px solid #eadbd4;font-size:13px}
+.letter-list p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pair-toast:not([hidden]){position:fixed;z-index:30;top:22%;left:50%;transform:translateX(-50%);border-radius:24px;padding:11px 18px;background:#783e51;color:white;pointer-events:none;white-space:nowrap;font-size:14px;box-shadow:0 6px 24px #48262c33;animation:pair-rise .35s ease-out}
+@keyframes pair-rise{from{opacity:0;transform:translate(-50%,12px)}}
+.room .update-notice-card{max-height:32dvh;overflow:auto;flex:none}
+.room .update-notice-card:not([hidden])~.winter-card{display:none}
+body.keyboard-open .room.winter-theme{height:var(--visible-height);min-height:0;padding:4px 10px}
+body.keyboard-open .room :is(.room-head,.presence-strip,.room-tabs,.winter-card,.update-notice-card){display:none!important}
+@media(max-height:700px){.room .winter-card:not(.winter-compact){padding:8px 13px}.room .winter-eyebrow,.room .winter-state{display:none}.room .room-head{padding:0}.room .room-title h1{font-size:18px}}
+@media(max-height:510px){.room .winter-card{display:none}.room .update-notice-card{max-height:25dvh}}
+.room .composer{row-gap:0}
+.room .composer :is(.reply-preview,.image-preview){margin-bottom:7px}
+.room .composer .status:not(:empty){padding:4px 5px}
+.room .portrait img{position:absolute;inset:0}
+.room .room-title h1{letter-spacing:.12em}
+.room .winter-card:not(.winter-compact) .winter-illustration{right:3%;bottom:0}
+.room .pair-dialog::backdrop{background:#3e253468;backdrop-filter:blur(4px)}
+.room .pair-dialog textarea{min-height:118px}
+.room .pair-dialog :is(textarea,input):focus{outline:2px solid #b87f84;outline-offset:1px}
+.room .pair-member:active .portrait{transform:scale(.94)}
+.room .pair-member:focus-visible{border-radius:12px}
+@media(min-width:861px){body:has(.room.winter-theme:not(.hidden)){background:#f2ebe6}.room.winter-theme{box-shadow:0 0 60px #63473910}.room .presence-strip{gap:20px}.room .presence-strip .pair-member{padding:5px 8px}.room .member-presence:last-child .pair-member{justify-content:end}.room .winter-card:not(.winter-compact){padding:18px 28px}.room .winter-card h2{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.winter-together .winter-window,.pair-toast:not([hidden]){animation:none}}

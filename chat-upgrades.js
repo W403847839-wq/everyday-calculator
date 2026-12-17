@@ -78,7 +78,9 @@
     if (currentMember?.id) online.add(currentMember.id);
     winterCard.classList.toggle("shuai-lit", online.has("shuai")); winterCard.classList.toggle("mei-lit", online.has("mei"));
     const both = online.has("shuai") && online.has("mei"); winterCard.classList.toggle("winter-together", both);
-    const hour = (new Date().getUTCHours() + 8) % 24; winterCard.classList.toggle("winter-night", hour >= 18 || hour < 7);
+    const hour = (new Date().getUTCHours() + 8) % 24; 
+    room.dataset.light=hour<7||hour>=20?"night":hour>=16?"sunset":"day";
+    winterCard.classList.toggle("winter-night",room.dataset.light==="night");
     const line = both ? "两个人在一起，冬天也很温暖。" : "一盏灯为你亮着，等你归来。";
     const state = winterCard.querySelector(".winter-state"); if (state.textContent !== line) state.textContent = line;
     const latest = [...remote].reverse().find(item => giftType(item) && Date.now() - Date.parse(item.createdAt) < 12 * 3600000);
@@ -241,10 +243,11 @@
   document.querySelectorAll("[data-emoji]").forEach(button => button.addEventListener("click", persist));
   const originalLogout = document.querySelector("#lock").onclick;
   function returnToCalculator() {
+    if(panel.open)panel.close();pageVersion++;personal={};bothHere=false;greeting.hidden=true;presenceStrip.replaceChildren();
     persist(); suppressDraft = true;
     if (photoViewer.open) photoViewer.close();
     shield.hidden = true; if (drinkDialog.open) drinkDialog.close(); updateCard.hidden = true; activeNotice = null; noticeCheckedToken = null; noticeLoadingToken = null; originalLogout(); updateWinter();
-    messageBody.value = ""; owner = null; draftReady = false; outbox = []; remote = []; imageGeneration++;
+    messageBody.value = "";messageBody.style.height="auto"; owner = null; draftReady = false; outbox = []; remote = []; imageGeneration++;
     for (const url of localUrls.values()) URL.revokeObjectURL(url); localUrls.clear();
     suppressDraft = false; clearTimeout(reconnectTimer);
   }
@@ -260,7 +263,7 @@
     // The native app owns its chat lifecycle. Its login handoff hides/reloads
     // this WebView; logging out here would erase the freshly saved native token.
     if (window.AndroidApp) return;
-    if (token) { markChatAway(); persist(); if (photoViewer.open) photoViewer.close(); if (drinkDialog.open) drinkDialog.close(); if (currentMember?.id === "mei") { returnToCalculator(); } else shield.hidden = false; }
+    if (token) { if(panel.open)panel.close(); markChatAway(); persist(); if (photoViewer.open) photoViewer.close(); if (drinkDialog.open) drinkDialog.close(); if (currentMember?.id === "mei") { returnToCalculator(); } else shield.hidden = false; }
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) cover(); else if (token) loadMessages(); });
   window.addEventListener("pagehide", cover);
@@ -303,12 +306,168 @@
   window.addEventListener("online", reconnectNow);
   connectionState(navigator.onLine ? "ok" : "offline", navigator.onLine ? "连接正常" : "网络已断开，内容会保留");
 
+  // Shared room interactions; the calculator never requests or stores profiles.
+  const panel = document.createElement("dialog");
+  panel.className = "winter-gift-dialog pair-dialog";
+  room.append(panel);
+  const greeting = document.createElement("div");
+  greeting.className = "pair-toast"; greeting.hidden = true; greeting.setAttribute("role","status");
+  room.append(greeting);
+  let bothHere = false, pairTimer, pageVersion = 0, lastTouch = 0, personal = {};
+  function flash(copy) {
+    clearTimeout(pairTimer); greeting.textContent = copy; greeting.hidden = false;
+    greeting.getAnimations?.().forEach(a=>{a.cancel();a.play()});
+    pairTimer = setTimeout(()=>greeting.hidden=true,2800);
+  }
+  function openPanel(title) {
+    const version = ++pageVersion;
+    panel.innerHTML = '<header><h3></h3><button type="button" aria-label="关闭">×</button></header><div class="pair-content"></div><small role="status"></small>';
+    panel.querySelector("h3").textContent = title;
+    panel.querySelector("button").onclick = ()=>panel.close();
+    if (!panel.open) panel.showModal();
+    return {version,box:panel.querySelector(".pair-content"),hint:panel.querySelector("small")};
+  }
+  panel.onclose = ()=>{if(!panel.open){pageVersion++;panel.replaceChildren()}};
+  function action(parent, label, handler, name="") {
+    const b=document.createElement("button"); b.type="button"; b.textContent=label; b.className=name;
+    b.onclick=handler; parent.append(b); return b;
+  }
+  async function touchPartner() {
+    if(!token || Date.now()-lastTouch<1400)return;
+    const session=token; lastTouch=Date.now();
+    try {
+      await api("/api/pair",{action:"touch",clientId:uuid()});
+      if(token!==session)return;
+      flash("轻轻碰了碰 TA  ♡");navigator.vibrate?.(30);loadMessages();
+    } catch { if(token===session)flash("轻碰未确认，请检查网络") }
+  }
+  function portrait(person) {
+    const node=document.createElement("span");node.className="portrait";
+    if(person.photo){const img=document.createElement("img");img.src=person.photo;img.alt="";node.append(img)}
+    else node.textContent=person.id==="mei"?"美":"帅";
+    return node;
+  }
+  function profileEditor(){
+    const {box,version,hint}=openPanel("今天的我");
+    let mood=personal.mood||"", photo;
+    const preview=portrait(personal);box.append(preview);
+    const file=document.createElement("input");file.type="file";file.accept="image/*";file.hidden=true;box.append(file);
+    action(box,"换头像",()=>file.click());
+    action(box,"用默认头像",()=>{photo="";preview.textContent=currentMember.name.slice(-1)});
+    const choices=document.createElement("div");choices.className="mood-options";box.append(choices);
+    for(const label of ["😊 开心","🥺 想你","😴 困了","😔 有点累","❤️ 想抱抱",""]){
+      const b=action(choices,label||"不显示",()=>{
+        mood=label; for(const btn of choices.children)btn.setAttribute("aria-pressed",String(btn===b));
+      });b.setAttribute("aria-pressed",String(mood===label));
+    }
+    hint.textContent="头像双方可见，心情在北京时间零点清空。";
+    const save=action(box,"保存",async()=>{
+      save.disabled=true;
+      try{await api("/api/pair",{action:"profile",mood,photo});if(version===pageVersion){panel.close();loadPresence()}}
+      catch{hint.textContent="保存失败，请重试"}finally{save.disabled=false}
+    },"pair-primary");
+    file.onchange=async()=>{
+      if(!file.files[0])return;
+      save.disabled=true;
+      const url=URL.createObjectURL(file.files[0]);
+      try{
+        const img=new Image();img.src=url;await img.decode();
+        const canvas=document.createElement("canvas");canvas.width=canvas.height=144;
+        const s=Math.min(img.naturalWidth,img.naturalHeight);
+        canvas.getContext("2d").drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,144,144);
+        photo=canvas.toDataURL("image/jpeg",.79);img.src=photo;preview.replaceChildren(img);
+      }catch{hint.textContent="这张照片无法读取，请换一张"}finally{URL.revokeObjectURL(url);save.disabled=false}
+    };
+  }
+  function paintPair(members){
+    if(!currentMember)return;
+    const both=members.length===2 && members.every(p=>p.online);
+    if(both&&!bothHere&&!document.hidden&&shield.hidden)flash("刚好，你也在。 ♥");
+    bothHere=both;
+    for(const person of members){
+      const item=presenceStrip.querySelector('[data-member-id="'+person.id+'"]');if(!item)continue;
+      const mine=person.id===currentMember.id;
+      if(mine)personal=person;
+      const info=document.createElement("div"), title=document.createElement("strong"), sub=document.createElement("span");
+      title.textContent=person.name+(person.mood?" · "+person.mood:"");
+      sub.textContent=person.online?"在线":relative(person.lastSeen);
+      info.append(title,sub);
+      const button=document.createElement("button");button.type="button";button.className="pair-member";
+      button.setAttribute("aria-label",mine?"设置我的头像和心情":"双击轻碰"+person.name);
+      button.append(portrait(person),info);
+      if(mine)button.onclick=profileEditor;
+      else {
+        let last=0;
+        button.onclick=e=>{
+          if(!e.detail || Date.now()-last<450){last=0;touchPartner()}
+          else {last=Date.now();flash("再点一下，轻轻碰一碰 ♡")}
+        };
+      }
+      item.replaceChildren(button);
+    }
+  }
+  async function letters(){
+    const {box,hint,version}=openPanel("定时情书");
+    box.innerHTML='<p>到点自动寄出，寄出前只有你能看见。</p><textarea maxlength="1200" placeholder="想在那一刻，对你说…" aria-label="情书内容"></textarea><label>寄出时间 · 北京时间<input type="datetime-local" required></label><div class="letter-list"></div>';
+    const input=box.querySelector("input"), note=box.querySelector("textarea"), list=box.querySelector(".letter-list");
+    const local=ms=>new Date(ms+28800000).toISOString().slice(0,16);
+    input.min=local(Date.now()+60000);input.value=local(Date.now()+3600000);
+    let clientId=uuid();
+    const submit=action(box,"定时寄出",async()=>{
+      const time=Date.parse(input.value+"+08:00");
+      if(!note.value.trim() || !(time>Date.now()&&time<=Date.now()+366*86400000)){hint.textContent="写下内容，再选未来一年内的时间。";return}
+      submit.disabled=true;
+      try{
+        await api("/api/pair",{action:"schedule",clientId,sendAt:new Date(time).toISOString(),body:note.value});
+        if(version!==pageVersion)return;
+        clientId=uuid();note.value="";hint.textContent="已安排寄出";refresh();
+      } catch(e){hint.textContent=e.message==="limit"?"最多保留 20 封待寄情书":"未能确认，请检查待寄列表后重试"}finally{submit.disabled=false}
+    },"pair-primary");
+    list.before(submit);
+    async function refresh(){
+      try{
+        const result=await api("/api/pair");
+        if(version!==pageVersion)return;
+        list.replaceChildren();
+        for(const letter of result.letters){
+          const row=document.createElement("section"),date=document.createElement("strong"),body=document.createElement("p");
+          date.textContent=local(Date.parse(letter.sendAt)).replace("T"," ")+" · 待寄";
+          body.textContent=letter.body;row.append(date,body);
+          action(row,"取消寄送",async()=>{
+            if(!confirm("确定取消这封情书？"))return;
+            try{await api("/api/pair",{action:"cancel",id:letter.id});hint.textContent="已取消"}catch{hint.textContent="未能取消，可能已经寄出"}
+            refresh();
+          });list.append(row);
+        }
+      }catch{hint.textContent="待寄列表暂时无法加载"}
+    }
+    refresh();
+  }
+  const toolsBar=composer.querySelector(".tools");
+  const plus=action(toolsBar,"＋",()=>{
+    const {box}=openPanel("多一点心意");
+    box.classList.add("pair-options");
+    action(box,"✉  定时情书",letters);
+    action(box,"☕  送热饮",()=>{panel.close();winterCard.querySelector(".winter-gift").click()});
+    action(box,"♡  轻轻碰一下",()=>{panel.close();touchPartner()});
+    action(box,"☺  今日心情",profileEditor);
+    for(const b of toolsBar.querySelectorAll("[data-emoji]"))action(box,b.textContent,()=>{panel.close();b.click();messageBody.focus()});
+  },"pair-plus");
+  plus.setAttribute("aria-label","更多互动"); toolsBar.prepend(plus);
+  messageBody.rows=1;
+  messageBody.addEventListener("input",()=>{messageBody.style.height="auto";messageBody.style.height=Math.min(112,messageBody.scrollHeight)+"px"});
+  room.addEventListener("pair-presence",e=>paintPair(e.detail));
+
   function photoForFile(file, id) { if (!localUrls.has(id)) localUrls.set(id, URL.createObjectURL(file)); return localUrls.get(id); }
   function buildMessage(message, local = false) {
     const article = document.createElement("article"); article.className = "msg " + (local || message.author === currentMember?.name ? "mine" : "theirs") + (local ? " local-message" : "");
     article.dataset.messageId = message.id || `${owner}-${message.clientId}`;
     const author = document.createElement("p"); author.className = "author"; author.textContent = message.author || currentMember?.name;
     const bubble = document.createElement("div"); bubble.className = "bubble";
+    if(message.mood==="touch"||message.mood==="love-letter"){
+      article.classList.add(message.mood);
+      author.textContent+=message.mood==="touch"?" · 轻轻碰一下":" · 定时情书";
+    }
     if (giftType(message)) { article.classList.add("winter-gift-message"); const label = document.createElement("div"); label.className = "winter-gift-badge"; label.textContent = "❄ 冬日热饮 · 暖心礼物"; bubble.append(label); }
     if (message.replyTo) {
       const quote = document.createElement("button"); quote.type = "button"; quote.className = "reply-quote";
@@ -391,6 +550,7 @@
       outbox = outbox.filter(item => !removed.includes(item));
       for (const item of removed) { const url = localUrls.get(item.clientId); if (url) { if (photoViewer.open) deferredUrls.add(url); else URL.revokeObjectURL(url); } localUrls.delete(item.clientId); }
       const changed = JSON.stringify(next) !== JSON.stringify(remote) || removed.length || firstLoad;
+      if(!firstLoad && next.some(m=>m.mood==="touch"&&!oldIds.has(m.id)&&m.author!==currentMember.name)){flash("有人轻轻碰了你一下 ♥");navigator.vibrate?.(30)}
       remote = next; updateWinterScene(); if (changed) renderRemote(pinned); else if (forceBottom && pinned) scrollMessagesToBottom();
       firstLoad = false; updateUnread(); connectionState("ok", "连接正常"); persist(); showUpdateNotice();
       if (pinned) clearReadBadge();
@@ -484,7 +644,7 @@
     if (!body && !file) return;
     if (file && file.size > 35 * 1024 * 1024) { status.textContent = "照片超过35MB，请先缩小后发送"; return; }
     outbox.push({ clientId: uuid(), body, file, replyTo: replyingTo, createdAt: new Date().toISOString(), status: navigator.onLine ? "pending" : "queued" });
-    suppressDraft = true; messageBody.value = ""; replyingTo = null; replyPreview.classList.add("hidden"); clearPendingImage(); status.textContent = ""; suppressDraft = false;
+    suppressDraft = true; messageBody.value = ""; messageBody.style.height="auto"; replyingTo = null; replyPreview.classList.add("hidden"); clearPendingImage(); status.textContent = ""; suppressDraft = false;
     followLatest = true; renderOutbox(); scrollMessagesToBottom(); await persist(); runOutbox();
   };
 
