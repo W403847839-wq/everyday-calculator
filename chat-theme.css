@@ -191,6 +191,8 @@ body.keyboard-open .room :is(.room-head,.presence-strip,.room-tabs,.winter-card,
 .room .winter-card:not(.winter-compact) .winter-illustration{right:3%;bottom:0}
 .room .pair-dialog::backdrop{background:#3e253468;backdrop-filter:blur(4px)}
 .room .pair-dialog textarea{min-height:118px}
+.pair-dialog .gesture-input{width:100%;min-width:0;border:1px solid #dec9c2;background:white;border-radius:12px;padding:12px;color:#573c42;font-size:16px}
+.pair-dialog .gesture-preview{margin:14px 0;padding:15px;background:#f4e8e4;border-radius:14px;color:#864452;line-height:1.65;overflow-wrap:anywhere}
 .room .pair-dialog :is(textarea,input):focus{outline:2px solid #b87f84;outline-offset:1px}
 .room .pair-member:active .portrait{transform:scale(.94)}
 .room .pair-member:focus-visible{border-radius:12px}

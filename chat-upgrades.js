@@ -347,6 +347,30 @@
     else node.textContent=person.id==="mei"?"美":"帅";
     return node;
   }
+  async function gestureEditor(){
+    const {box,hint,version}=openPanel("自定义动作");
+    const me=currentMember.name, other=currentMember.id==="mei"?"小帅":"小美";
+    box.innerHTML='<p>双击对方头像时送出。开头会自动加上你的名字，「对方」会换成对方的名字。</p><input class="gesture-input" aria-label="动作内容" maxlength="60" placeholder="给对方围上了围巾" disabled><p class="gesture-preview" aria-live="polite"></p>';
+    const field=box.querySelector("input"), preview=box.querySelector(".gesture-preview");
+    const update=()=>{preview.textContent=field.value.trim()?me+field.value.trim().replace(/对方|TA/g,other)+" ♡":"当前使用随机动作"};
+    field.oninput=update;
+    const reset=action(box,"恢复随机",()=>{field.value="";update()});
+    const save=action(box,"保存动作",async()=>{
+      save.disabled=reset.disabled=field.disabled=true;
+      try{
+        await api("/api/pair",{action:"setGesture",gesture:field.value.trim()});
+        if(pageVersion===version){panel.close();flash(field.value.trim()?"专属动作已保存":"已恢复随机动作")}
+      }catch{hint.textContent="保存失败，请重试"}
+      finally{save.disabled=reset.disabled=field.disabled=false}
+    },"pair-primary");
+    save.disabled=reset.disabled=true;hint.textContent="正在读取…";
+    try{
+      const result=await api("/api/pair",{action:"getGesture"});
+      if(pageVersion!==version)return;
+      field.value=result.gesture||"";update();hint.textContent="仅修改自己的动作，保存时不会发消息。";
+      save.disabled=reset.disabled=field.disabled=false;
+    }catch{hint.textContent="读取失败，请重新打开"}
+  }
   function profileEditor(){
     const {box,version,hint}=openPanel("今天的我");
     let mood=personal.mood||"", photo;
@@ -450,6 +474,7 @@
     action(box,"✉  定时情书",letters);
     action(box,"☕  送热饮",()=>{panel.close();winterCard.querySelector(".winter-gift").click()});
     action(box,"♡  轻轻碰一下",()=>{panel.close();touchPartner()});
+    action(box,"自定义动作",gestureEditor,"gesture-edit");
     action(box,"☺  今日心情",profileEditor);
     for(const b of toolsBar.querySelectorAll("[data-emoji]"))action(box,b.textContent,()=>{panel.close();b.click();messageBody.focus()});
   },"pair-plus");
